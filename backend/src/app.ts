@@ -3,6 +3,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import compression from 'compression';
 import dotenv from 'dotenv';
+import session from 'express-session';
 import { logger } from './utils/logger';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { corsMiddleware } from './middleware/cors';
@@ -10,7 +11,12 @@ import { generalLimiter } from './middleware/rateLimiter';
 
 // Import routes
 import generateRoutes from './routes/generate';
+import cutoutRoutes from './routes/cutouts';
+import authRoutes from './routes/auth';
 import { healthController } from './controllers/healthController';
+
+// Import passport configuration
+import passport from './config/passport';
 
 // Load environment variables
 dotenv.config();
@@ -55,12 +61,29 @@ if (process.env.NODE_ENV === 'development') {
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
+// Session middleware
+app.use(session({
+  secret: process.env.SESSION_SECRET || 'your-session-secret',
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    secure: process.env.NODE_ENV === 'production',
+    maxAge: 24 * 60 * 60 * 1000 // 24 hours
+  }
+}));
+
+// Passport middleware
+app.use(passport.initialize());
+app.use(passport.session());
+
 // Health check endpoints
 app.get('/health', healthController.getHealth);
 app.get('/health/detailed', healthController.getDetailedHealth);
 
 // API routes
+app.use('/api/auth', authRoutes);
 app.use('/api/generate', generateRoutes);
+app.use('/api/cutouts', cutoutRoutes);
 
 // 404 handler
 app.use(notFoundHandler);

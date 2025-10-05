@@ -58,40 +58,54 @@ function testBackend() {
   });
 }
 
-// Test frontend
+// Test frontend (check both ports 3000 and 3001)
 function testFrontend() {
   return new Promise((resolve, reject) => {
-    const options = {
-      hostname: 'localhost',
-      port: 3000,
-      path: '/',
-      method: 'GET',
-      timeout: 5000
+    const testPort = (port) => {
+      const options = {
+        hostname: 'localhost',
+        port: port,
+        path: '/',
+        method: 'GET',
+        timeout: 5000
+      };
+
+      const req = http.request(options, (res) => {
+        if (res.statusCode === 200) {
+          console.log(`✅ Frontend is accessible on port ${port}`);
+          resolve(true);
+        } else {
+          console.log(`❌ Frontend check failed on port ${port} - Status: ${res.statusCode}`);
+          resolve(false);
+        }
+      });
+
+      req.on('error', (error) => {
+        if (port === 3000) {
+          console.log('Port 3000 not available, trying port 3001...');
+          testPort(3001);
+        } else {
+          console.log('❌ Frontend check failed - Connection error');
+          console.log(`   Error: ${error.message}`);
+          resolve(false);
+        }
+      });
+
+      req.on('timeout', () => {
+        if (port === 3000) {
+          console.log('Port 3000 timeout, trying port 3001...');
+          testPort(3001);
+        } else {
+          console.log('❌ Frontend check failed - Timeout');
+          req.destroy();
+          resolve(false);
+        }
+      });
+
+      req.end();
     };
 
-    const req = http.request(options, (res) => {
-      if (res.statusCode === 200) {
-        console.log('✅ Frontend is accessible');
-        resolve(true);
-      } else {
-        console.log(`❌ Frontend check failed - Status: ${res.statusCode}`);
-        resolve(false);
-      }
-    });
-
-    req.on('error', (error) => {
-      console.log('❌ Frontend check failed - Connection error');
-      console.log(`   Error: ${error.message}`);
-      resolve(false);
-    });
-
-    req.on('timeout', () => {
-      console.log('❌ Frontend check failed - Timeout');
-      req.destroy();
-      resolve(false);
-    });
-
-    req.end();
+    testPort(3000);
   });
 }
 

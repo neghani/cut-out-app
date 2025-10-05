@@ -1,5 +1,6 @@
 import { Cutout, GenerateCutoutRequest, GenerateCutoutResponse } from '@/types';
 import { generateService } from './generateService';
+import { apiClient } from './api';
 
 export class CutoutService {
   private static instance: CutoutService;
@@ -18,17 +19,34 @@ export class CutoutService {
     return CutoutService.instance;
   }
 
-  // Initialize with sample cutouts
+  // Fetch cutouts from API ordered by most likes
+  async fetchCutouts(): Promise<void> {
+    try {
+      const response = await apiClient.get('/cutouts?sort=likes&order=desc');
+      if (response.success) {
+        this.cutouts = response.data.cutouts || [];
+      } else {
+        // Fallback to sample data if API fails
+        this.initializeSampleCutouts();
+      }
+    } catch (error) {
+      console.error('Failed to fetch cutouts:', error);
+      // Fallback to sample data
+      this.initializeSampleCutouts();
+    }
+  }
+
+  // Initialize with VIRAL MOVIE BACKGROUND cutouts (fallback)
   initializeSampleCutouts(): void {
     this.cutouts = [
       {
         id: 'cutout-1',
-        title: 'Futuristic Cityscape',
-        prompt: 'A stunning futuristic city with neon lights, flying cars, and towering skyscrapers at sunset',
-        baseImageUrl: 'https://picsum.photos/512/512?random=1',
-        generatedImageUrl: 'https://picsum.photos/512/512?random=1',
+        title: 'Dune Desert Epic',
+        prompt: 'Epic desert landscape from Dune movie, massive sand dunes, two moons in sky, spice harvester in distance, cinematic lighting, Arrakis atmosphere',
+        baseImageUrl: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=512&h=512&fit=crop',
+        generatedImageUrl: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=512&h=512&fit=crop',
         user: this.currentUser,
-        tags: ['futuristic', 'city', 'neon', 'sunset'],
+        tags: ['dune', 'desert', 'sci-fi', 'cinematic', 'viral'],
         isPublic: true,
         engagement: {
           likes: 1247,
@@ -39,12 +57,12 @@ export class CutoutService {
       },
       {
         id: 'cutout-2',
-        title: 'Mystical Forest',
-        prompt: 'An enchanted forest with glowing mushrooms, magical creatures, and ethereal light filtering through ancient trees',
-        baseImageUrl: 'https://picsum.photos/512/512?random=2',
-        generatedImageUrl: 'https://picsum.photos/512/512?random=2',
+        title: 'Avatar Pandora Jungle',
+        prompt: 'Lush alien jungle from Avatar movie, bioluminescent plants, floating mountains, Na\'vi world, James Cameron cinematic style, otherworldly beauty',
+        baseImageUrl: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=512&h=512&fit=crop',
+        generatedImageUrl: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=512&h=512&fit=crop',
         user: this.currentUser,
-        tags: ['fantasy', 'forest', 'magic', 'mystical'],
+        tags: ['avatar', 'pandora', 'jungle', 'alien', 'viral'],
         isPublic: true,
         engagement: {
           likes: 892,
@@ -55,12 +73,12 @@ export class CutoutService {
       },
       {
         id: 'cutout-3',
-        title: 'Ocean Depths',
-        prompt: 'A mesmerizing underwater scene with bioluminescent sea creatures, coral reefs, and shafts of sunlight',
-        baseImageUrl: 'https://picsum.photos/512/512?random=3',
-        generatedImageUrl: 'https://picsum.photos/512/512?random=3',
+        title: 'Blade Runner 2049',
+        prompt: 'Neon-soaked cyberpunk cityscape from Blade Runner 2049, flying cars, holographic ads, rain-soaked streets, Denis Villeneuve cinematography, dystopian future',
+        baseImageUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af2176?w=512&h=512&fit=crop',
+        generatedImageUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af2176?w=512&h=512&fit=crop',
         user: this.currentUser,
-        tags: ['ocean', 'underwater', 'bioluminescent', 'marine'],
+        tags: ['blade-runner', 'cyberpunk', 'neon', 'dystopian', 'viral'],
         isPublic: true,
         engagement: {
           likes: 2103,
@@ -71,12 +89,12 @@ export class CutoutService {
       },
       {
         id: 'cutout-4',
-        title: 'Space Odyssey',
-        prompt: 'A breathtaking view of Earth from space with aurora borealis, distant stars, and a space station in orbit',
-        baseImageUrl: 'https://picsum.photos/512/512?random=4',
-        generatedImageUrl: 'https://picsum.photos/512/512?random=4',
+        title: 'Interstellar Space',
+        prompt: 'Epic space scene from Interstellar movie, black hole Gargantua, wormhole, space station Endurance, Christopher Nolan cinematography, cosmic scale',
+        baseImageUrl: 'https://images.unsplash.com/photo-1446776877081-d282a0f896e2?w=512&h=512&fit=crop',
+        generatedImageUrl: 'https://images.unsplash.com/photo-1446776877081-d282a0f896e2?w=512&h=512&fit=crop',
         user: this.currentUser,
-        tags: ['space', 'earth', 'aurora', 'astronomy'],
+        tags: ['interstellar', 'space', 'black-hole', 'cosmic', 'viral'],
         isPublic: true,
         engagement: {
           likes: 3456,
@@ -87,12 +105,12 @@ export class CutoutService {
       },
       {
         id: 'cutout-5',
-        title: 'Steampunk Workshop',
-        prompt: 'A Victorian-era workshop filled with brass gears, steam pipes, and intricate mechanical contraptions',
-        baseImageUrl: 'https://picsum.photos/512/512?random=5',
-        generatedImageUrl: 'https://picsum.photos/512/512?random=5',
+        title: 'Lord of the Rings Rivendell',
+        prompt: 'Majestic elven city of Rivendell from Lord of the Rings, waterfalls, ancient architecture, golden light, Peter Jackson cinematography, Middle-earth magic',
+        baseImageUrl: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=512&h=512&fit=crop',
+        generatedImageUrl: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=512&h=512&fit=crop',
         user: this.currentUser,
-        tags: ['steampunk', 'workshop', 'mechanical', 'victorian'],
+        tags: ['lotr', 'rivendell', 'fantasy', 'elven', 'viral'],
         isPublic: true,
         engagement: {
           likes: 1789,
@@ -100,6 +118,54 @@ export class CutoutService {
           views: 19800
         },
         createdAt: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString() // 12 hours ago
+      },
+      {
+        id: 'cutout-6',
+        title: 'Star Wars Tatooine',
+        prompt: 'Desert planet Tatooine from Star Wars, twin suns, moisture farm, Luke Skywalker\'s home, iconic Star Wars cinematography, sci-fi epic',
+        baseImageUrl: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=512&h=512&fit=crop',
+        generatedImageUrl: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=512&h=512&fit=crop',
+        user: this.currentUser,
+        tags: ['star-wars', 'tatooine', 'desert', 'sci-fi', 'viral'],
+        isPublic: true,
+        engagement: {
+          likes: 4567,
+          shares: 789,
+          views: 67800
+        },
+        createdAt: new Date(Date.now() - 1 * 60 * 60 * 1000).toISOString() // 1 hour ago
+      },
+      {
+        id: 'cutout-7',
+        title: 'Marvel Wakanda',
+        prompt: 'Futuristic African nation of Wakanda from Black Panther, vibranium technology, advanced architecture, Ryan Coogler cinematography, Afrofuturism',
+        baseImageUrl: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=512&h=512&fit=crop',
+        generatedImageUrl: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=512&h=512&fit=crop',
+        user: this.currentUser,
+        tags: ['wakanda', 'black-panther', 'afrofuturism', 'marvel', 'viral'],
+        isPublic: true,
+        engagement: {
+          likes: 3890,
+          shares: 456,
+          views: 54300
+        },
+        createdAt: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString() // 3 hours ago
+      },
+      {
+        id: 'cutout-8',
+        title: 'Matrix Digital Rain',
+        prompt: 'Iconic Matrix digital rain effect, green code falling, cyberpunk aesthetic, Wachowski sisters cinematography, reality vs simulation',
+        baseImageUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af2176?w=512&h=512&fit=crop',
+        generatedImageUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af2176?w=512&h=512&fit=crop',
+        user: this.currentUser,
+        tags: ['matrix', 'digital-rain', 'cyberpunk', 'code', 'viral'],
+        isPublic: true,
+        engagement: {
+          likes: 5678,
+          shares: 1234,
+          views: 78900
+        },
+        createdAt: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString() // 5 hours ago
       }
     ];
   }
@@ -107,6 +173,22 @@ export class CutoutService {
   // Get all cutouts
   getCutouts(): Cutout[] {
     return [...this.cutouts];
+  }
+
+  // Get cutouts from API
+  async getCutoutsFromAPI(page: number = 1, limit: number = 10): Promise<{ cutouts: Cutout[]; total: number; pages: number }> {
+    try {
+      const response = await apiClient.get(`/cutouts?page=${page}&limit=${limit}`);
+      return response.data;
+    } catch (error) {
+      console.error('Failed to fetch cutouts from API:', error);
+      // Fallback to local cutouts
+      return {
+        cutouts: this.cutouts,
+        total: this.cutouts.length,
+        pages: 1
+      };
+    }
   }
 
   // Get cutout by ID
@@ -182,9 +264,21 @@ export class CutoutService {
     const cutout = this.getCutoutById(cutoutId);
     if (cutout) {
       cutout.engagement.likes += 1;
+      // Also update via API
+      this.updateEngagementAPI(cutoutId, 'likes', true);
       return true;
     }
     return false;
+  }
+
+  // Update engagement via API
+  async updateEngagementAPI(cutoutId: string, field: 'likes' | 'shares' | 'views' | 'comments', increment: boolean = true): Promise<void> {
+    try {
+      await apiClient.put(`/cutouts/${cutoutId}/engagement`, { field, increment });
+    } catch (error) {
+      console.error('Failed to update engagement via API:', error);
+      // Continue with local update
+    }
   }
 
   // Share a cutout
@@ -192,6 +286,8 @@ export class CutoutService {
     const cutout = this.getCutoutById(cutoutId);
     if (cutout) {
       cutout.engagement.shares += 1;
+      // Also update via API
+      this.updateEngagementAPI(cutoutId, 'shares', true);
       return true;
     }
     return false;

@@ -86,19 +86,38 @@ This application allows users to:
 - [ ] Security hardening
 - [ ] Deployment configuration
 
-## Getting Started
+## 🚀 Quick Start
 
 ### Prerequisites
 - Node.js 18+
-- MongoDB
-- Google Cloud Console account
-- Cloudinary account
+- npm 8+
 
-### Local Development
-1. Clone the repository
-2. Install dependencies: `npm run install:all`
-3. Set up environment variables
-4. Start development servers: `npm run dev`
+### Local Development (5 minutes)
+```bash
+# 1. Clone and install
+git clone <your-repo-url>
+cd prompt-image-generator-gemini
+npm run install:all
+
+# 2. Set up environment
+npm run setup:env
+
+# 3. Start development
+npm run dev
+
+# 4. Open browser
+# Visit: http://localhost:3000
+```
+
+**✅ That's it! Your app is running with mock data.**
+
+### For Production Deployment
+See the comprehensive [Deployment Guide](docs/DEPLOYMENT_GUIDE.md) for cloud deployment options.
+
+### Optional Prerequisites (for full features)
+- MongoDB (for data persistence)
+- Google Cloud Console account (for Gemini API)
+- Cloudinary account (for image storage)
 
 ## Environment Variables
 

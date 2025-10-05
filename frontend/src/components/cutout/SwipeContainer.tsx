@@ -22,43 +22,58 @@ export const SwipeContainer: React.FC<SwipeContainerProps> = ({
   onGenerate,
   isLoading = false
 }) => {
+  // Horizontal swipe state
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [startY, setStartY] = useState(0);
-  const [currentY, setCurrentY] = useState(0);
+  const [startX, setStartX] = useState(0);
+  const [currentX, setCurrentX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  const [isTransitioning, setIsTransitioning] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const currentCutout = cutouts[currentIndex];
   const nextCutout = cutouts[currentIndex + 1];
+  const prevCutout = cutouts[currentIndex - 1];
 
-  // Handle touch/mouse events for swipe gestures
-  const handleStart = (clientY: number) => {
-    setStartY(clientY);
-    setCurrentY(clientY);
+  // Horizontal swipe logic
+  const handleStart = (clientX: number) => {
+    if (isTransitioning) return;
+    setStartX(clientX);
+    setCurrentX(clientX);
     setIsDragging(true);
   };
 
-  const handleMove = (clientY: number) => {
-    if (!isDragging) return;
-    setCurrentY(clientY);
+  const handleMove = (clientX: number) => {
+    if (!isDragging || isTransitioning) return;
+    setCurrentX(clientX);
   };
 
   const handleEnd = () => {
-    if (!isDragging) return;
+    if (!isDragging || isTransitioning) return;
     
-    const deltaY = currentY - startY;
-    const threshold = 100; // Minimum swipe distance
+    const deltaX = currentX - startX;
+    const threshold = 100; // Swipe threshold
     
-    if (Math.abs(deltaY) > threshold) {
-      if (deltaY > 0 && currentIndex > 0) {
-        // Swipe down - go to previous
+    console.log('Horizontal swipe detected:', { deltaX, threshold, currentIndex, totalCutouts: cutouts.length });
+    
+    if (Math.abs(deltaX) > threshold) {
+      setIsTransitioning(true);
+      
+      if (deltaX > 0 && currentIndex > 0) {
+        // Swipe right - go to previous
+        console.log('Swiping right to previous');
         setCurrentIndex(prev => prev - 1);
         onSwipeDown(currentCutout);
-      } else if (deltaY < 0 && currentIndex < cutouts.length - 1) {
-        // Swipe up - go to next
+      } else if (deltaX < 0 && currentIndex < cutouts.length - 1) {
+        // Swipe left - go to next
+        console.log('Swiping left to next');
         setCurrentIndex(prev => prev + 1);
         onSwipeUp(currentCutout);
       }
+      
+      // Reset transition after animation
+      setTimeout(() => {
+        setIsTransitioning(false);
+      }, 300);
     }
     
     setIsDragging(false);
@@ -66,37 +81,60 @@ export const SwipeContainer: React.FC<SwipeContainerProps> = ({
 
   // Touch events
   const handleTouchStart = (e: React.TouchEvent) => {
-    handleStart(e.touches[0].clientY);
+    e.preventDefault();
+    handleStart(e.touches[0].clientX);
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
-    handleMove(e.touches[0].clientY);
+    e.preventDefault();
+    handleMove(e.touches[0].clientX);
   };
 
-  const handleTouchEnd = () => {
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    e.preventDefault();
     handleEnd();
   };
 
   // Mouse events (for desktop testing)
   const handleMouseDown = (e: React.MouseEvent) => {
-    handleStart(e.clientY);
+    e.preventDefault();
+    handleStart(e.clientX);
   };
 
-  const handleMouseMove = (e: React.MouseEvent) => {
-    handleMove(e.clientY);
-  };
+  // Global mouse events for better drag handling
+  useEffect(() => {
+    const handleGlobalMouseMove = (e: MouseEvent) => {
+      if (isDragging) {
+        handleMove(e.clientX);
+      }
+    };
 
-  const handleMouseUp = () => {
-    handleEnd();
-  };
+    const handleGlobalMouseUp = () => {
+      if (isDragging) {
+        handleEnd();
+      }
+    };
+
+    if (isDragging) {
+      document.addEventListener('mousemove', handleGlobalMouseMove);
+      document.addEventListener('mouseup', handleGlobalMouseUp);
+    }
+
+    return () => {
+      document.removeEventListener('mousemove', handleGlobalMouseMove);
+      document.removeEventListener('mouseup', handleGlobalMouseUp);
+    };
+  }, [isDragging, currentX, startX, currentIndex, cutouts.length, currentCutout, onSwipeUp, onSwipeDown]);
 
   // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowUp' && currentIndex > 0) {
+      if (isTransitioning) return;
+      
+      if (e.key === 'ArrowLeft' && currentIndex > 0) {
         setCurrentIndex(prev => prev - 1);
         onSwipeDown(currentCutout);
-      } else if (e.key === 'ArrowDown' && currentIndex < cutouts.length - 1) {
+      } else if (e.key === 'ArrowRight' && currentIndex < cutouts.length - 1) {
         setCurrentIndex(prev => prev + 1);
         onSwipeUp(currentCutout);
       }
@@ -104,22 +142,35 @@ export const SwipeContainer: React.FC<SwipeContainerProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentIndex, cutouts.length, currentCutout, onSwipeUp, onSwipeDown]);
+  }, [isTransitioning, currentIndex, cutouts.length, currentCutout, onSwipeUp, onSwipeDown]);
 
-  // Calculate transform based on drag
+  // Calculate transform for horizontal swipe animation
   const getTransform = () => {
-    if (!isDragging) return 'translateY(0)';
+    if (!isDragging) return 'translateX(0)';
     
-    const deltaY = currentY - startY;
+    const deltaX = currentX - startX;
     const maxDelta = 200; // Maximum drag distance
-    const clampedDelta = Math.max(-maxDelta, Math.min(maxDelta, deltaY));
+    const clampedDelta = Math.max(-maxDelta, Math.min(maxDelta, deltaX));
     
-    return `translateY(${clampedDelta}px)`;
+    return `translateX(${clampedDelta}px)`;
+  };
+
+  // Get next cutout opacity for preview
+  const getNextCutoutOpacity = () => {
+    if (!isDragging) return 0;
+    
+    const deltaX = currentX - startX;
+    if (deltaX < 0) {
+      // Swiping left - show next cutout
+      const progress = Math.min(Math.abs(deltaX) / 100, 1);
+      return progress * 0.3; // Max 30% opacity
+    }
+    return 0;
   };
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-screen bg-gradient-to-br from-primary-50 to-secondary-50">
+      <div className="flex items-center justify-center h-full bg-gradient-to-br from-primary-50 to-secondary-50">
         <LoadingSpinner size="xl" text="Loading cutouts..." />
       </div>
     );
@@ -127,7 +178,7 @@ export const SwipeContainer: React.FC<SwipeContainerProps> = ({
 
   if (!cutouts.length) {
     return (
-      <div className="flex items-center justify-center h-screen bg-gradient-to-br from-primary-50 to-secondary-50">
+      <div className="flex items-center justify-center h-full bg-gradient-to-br from-primary-50 to-secondary-50">
         <div className="text-center">
           <h2 className="text-2xl font-bold text-gray-900 mb-4">No cutouts yet</h2>
           <p className="text-gray-600 mb-8">Start by generating your first image!</p>
@@ -143,18 +194,30 @@ export const SwipeContainer: React.FC<SwipeContainerProps> = ({
   }
 
   return (
-    <div className="relative h-screen overflow-hidden bg-black">
+    <div className="relative h-full overflow-hidden bg-black">
+      {/* Previous cutout (left side) */}
+      {prevCutout && (
+        <div className="absolute inset-0 transform -translate-x-full">
+          <CutoutCard
+            cutout={prevCutout}
+            isActive={false}
+            onLike={() => onLike(prevCutout.id)}
+            onShare={() => onShare(prevCutout.id)}
+            onGenerate={() => onGenerate(prevCutout)}
+            onUserClick={(userId) => console.log('User clicked:', userId)}
+          />
+        </div>
+      )}
+
       {/* Main cutout */}
       <div
         ref={containerRef}
-        className="absolute inset-0 transition-transform duration-300 ease-out"
+        className="absolute inset-0 transition-transform duration-300 ease-out cursor-grab active:cursor-grabbing"
         style={{ transform: getTransform() }}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
         onMouseDown={handleMouseDown}
-        onMouseMove={handleMouseMove}
-        onMouseUp={handleMouseUp}
       >
         {currentCutout && (
           <CutoutCard
@@ -168,9 +231,12 @@ export const SwipeContainer: React.FC<SwipeContainerProps> = ({
         )}
       </div>
 
-      {/* Next cutout preview */}
+      {/* Next cutout (right side) */}
       {nextCutout && (
-        <div className="absolute inset-0 transform translate-y-full">
+        <div 
+          className="absolute inset-0 transform translate-x-full transition-opacity duration-200"
+          style={{ opacity: getNextCutoutOpacity() }}
+        >
           <CutoutCard
             cutout={nextCutout}
             isActive={false}
@@ -196,11 +262,24 @@ export const SwipeContainer: React.FC<SwipeContainerProps> = ({
 
       {/* Navigation hints */}
       <div className="absolute top-1/2 left-4 transform -translate-y-1/2 text-white/70">
-        <div className="text-sm">↑ Swipe up for next</div>
+        <div className="text-sm flex items-center gap-2">
+          <span className="text-lg">←</span>
+          <span>Swipe left for next</span>
+        </div>
       </div>
       <div className="absolute top-1/2 right-4 transform -translate-y-1/2 text-white/70">
-        <div className="text-sm">↓ Swipe down for previous</div>
+        <div className="text-sm flex items-center gap-2">
+          <span>Swipe right for previous</span>
+          <span className="text-lg">→</span>
+        </div>
       </div>
+
+      {/* Swipe feedback */}
+      {isDragging && (
+        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-white/80 text-lg font-semibold">
+          {currentX - startX > 0 ? '→ Swipe right' : '← Swipe left'}
+        </div>
+      )}
 
       {/* Progress indicator */}
       <div className="absolute top-4 left-1/2 transform -translate-x-1/2 text-white/70 text-sm">
@@ -209,3 +288,4 @@ export const SwipeContainer: React.FC<SwipeContainerProps> = ({
     </div>
   );
 };
+

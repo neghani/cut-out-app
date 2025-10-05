@@ -117,24 +117,76 @@ class GeminiService {
   }
 
   private async simulateImageGeneration(prompt: string): Promise<string> {
-    // This is a mock implementation
-    // In production, you would:
-    // 1. Use a real image generation service (DALL-E, Midjourney, Stable Diffusion, etc.)
-    // 2. Or wait for Gemini to support image generation
-    // 3. Or use a combination of services
+    // Check if we have a real image generation API key
+    const imageApiKey = process.env.IMAGE_GENERATION_API_KEY;
     
-    // For now, return a placeholder image URL
-    // You can replace this with a real image generation service
-    const placeholderImages = [
-      'https://picsum.photos/512/512?random=1',
-      'https://picsum.photos/512/512?random=2',
-      'https://picsum.photos/512/512?random=3',
-      'https://picsum.photos/512/512?random=4',
-      'https://picsum.photos/512/512?random=5'
-    ];
+    if (!imageApiKey) {
+      logger.warn('IMAGE_GENERATION_API_KEY not found, using placeholder images');
+      // Return placeholder images for development
+      const placeholderImages = [
+        'https://picsum.photos/512/512?random=1',
+        'https://picsum.photos/512/512?random=2',
+        'https://picsum.photos/512/512?random=3',
+        'https://picsum.photos/512/512?random=4',
+        'https://picsum.photos/512/512?random=5'
+      ];
+      
+      const randomIndex = Math.floor(Math.random() * placeholderImages.length);
+      return placeholderImages[randomIndex] || placeholderImages[0]!;
+    }
+
+    // Use real image generation API (e.g., DALL-E, Stable Diffusion, etc.)
+    try {
+      return await this.generateWithRealAPI(prompt, imageApiKey);
+    } catch (error) {
+      logger.error('Real image generation failed, falling back to placeholder', error);
+      // Fallback to placeholder
+      const placeholderImages = [
+        'https://picsum.photos/512/512?random=1',
+        'https://picsum.photos/512/512?random=2',
+        'https://picsum.photos/512/512?random=3',
+        'https://picsum.photos/512/512?random=4',
+        'https://picsum.photos/512/512?random=5'
+      ];
+      
+      const randomIndex = Math.floor(Math.random() * placeholderImages.length);
+      return placeholderImages[randomIndex] || placeholderImages[0]!;
+    }
+  }
+
+  private async generateWithRealAPI(prompt: string, apiKey: string): Promise<string> {
+    // This is a placeholder for real image generation API integration
+    // You can integrate with:
+    // - OpenAI DALL-E API
+    // - Stability AI API
+    // - Replicate API
+    // - Hugging Face Inference API
+    // - Or any other image generation service
     
-    const randomIndex = Math.floor(Math.random() * placeholderImages.length);
-    return placeholderImages[randomIndex] || placeholderImages[0]!;
+    logger.info('Generating image with real API', { prompt: prompt.substring(0, 100) });
+    
+    // Example integration with a hypothetical image generation service
+    // Replace this with actual API calls
+    const response = await fetch('https://api.example.com/generate', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        prompt: prompt,
+        size: '512x512',
+        quality: 'standard',
+        n: 1
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error(`Image generation API failed: ${response.statusText}`);
+    }
+
+    const data = await response.json() as any;
+    return data.data[0].url;
   }
 
   private calculateCost(generationTime: number, quality?: string): number {
